@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Room playground</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{ "imports": { "three": "/three/build/three.module.js", "three/addons/": "/three/examples/jsm/" } }</script>
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<main>
+  <div id="stage"></div>
+
+  <header class="bar">
+    <button data-panel="roomPanel" aria-expanded="false">Room</button>
+    <button data-panel="addPanel" aria-expanded="false">Add</button>
+    <span class="gap"></span>
+    <button id="undo" disabled>Undo</button>
+    <button id="redo" disabled>Redo</button>
+  </header>
+
+  <section id="roomPanel" class="panel" hidden aria-label="Room">
+    <h2>Size in metres</h2>
+    <div class="row three">
+      <label>Width <input id="roomW" type="number" min="1.5" max="12" step="0.1"></label>
+      <label>Length <input id="roomD" type="number" min="1.5" max="12" step="0.1"></label>
+      <label>Height <input id="roomH" type="number" min="2" max="5" step="0.1"></label>
+    </div>
+    <h2>Doors and windows</h2>
+    <div id="openings"></div>
+    <div class="row"><button id="addDoor">Add door</button><button id="addWindow">Add window</button></div>
+    <h2>Start again from</h2>
+    <div class="row" id="samples"></div>
+  </section>
+
+  <section id="addPanel" class="panel" hidden aria-label="Add an item"><div id="catalog"></div></section>
+
+  <section id="inspector" class="panel right" aria-label="Selected">
+    <label class="wide">Selected <select id="picker"></select></label>
+    <div id="fields"></div>
+  </section>
+
+  <footer class="bar bottom">
+    <div class="seg" id="views" role="group" aria-label="View">
+      <button data-v="overview" aria-pressed="true">Overview</button><button data-v="walk" aria-pressed="false">Walk inside</button><button data-v="top" aria-pressed="false">From above</button>
+    </div>
+    <div class="seg" id="lights" role="group" aria-label="Light">
+      <button data-v="day">Day</button><button data-v="evening">Evening</button><button data-v="night">Night</button>
+    </div>
+    <span id="hint"></span>
+  </footer>
+  <div id="toast" role="status"></div>
+</main>
+
+<aside>
+  <h1>What should we change?</h1>
+  <div id="log" aria-live="polite"></div>
+  <div id="ideas"></div>
+  <details id="palette">
+    <summary>Palette <span id="chips"></span></summary>
+    <div class="row" id="swatches"></div>
+    <div class="row" id="presets"></div>
+    <button id="usePalette" class="primary">Redesign with this palette</button>
+  </details>
+  <form id="chat">
+    <textarea id="say" rows="2" placeholder="Add a green velvet sofa by the window" aria-label="Message"></textarea>
+    <button id="send" class="primary">Send</button>
+  </form>
+</aside>
+</body>
+</html>

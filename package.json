@@ -1,0 +1,12 @@
+{
+  "name": "room-playground",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "three": "^0.188.0"
+  }
+}
