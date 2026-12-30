@@ -10,7 +10,8 @@ Build your room in 3D at its real size, then redesign it by talking to an AI. As
 - **Ask for advice:** "Which sofa would look best in this room?" The AI can offer several options to flip between before you choose one.
 - **Redesign from a palette:** pick your colours and have the whole room restyled around them.
 - **Edit by hand:** 29 kinds of furniture and decor to add, drag, resize and recolour, with undo and redo.
-- **Match your own room:** type in its width, length and height, then place the doors and windows.
+- **Start from photos:** add up to 4 photos of your room and the AI builds an editable first draft of it.
+- **Correct it by chatting:** "The room is 4.8 m long", "The window is 1.5 m wide", "The bed is against the window wall". You can also type sizes in the Room panel.
 - **Look around:** see it from outside, from above or by walking through it, in day, evening or night light.
 
 It is for exploring ideas. The furniture is not linked to real products or shops.
@@ -43,7 +44,15 @@ Editing by hand works without this. The chat needs a free Gemini key:
 
 There is no need to restart. `.env` is ignored by git; never commit or share it.
 
-When this was written, the free tier allowed about 20 requests a day on each of the two best models. When one is busy or used up, the app moves on to the next, ending with the simpler Flash Lite. The order is at the top of `gemini.js`. On the free tier, Google may use what you send (your messages and the room layout) to improve its products.
+When this was written, the free tier allowed about 20 requests a day on each of the two best models. When one is busy or used up, the app moves on to the next, ending with the simpler Flash Lite. The order is at the top of `gemini.js`. On the free tier, Google may use what you send (your messages, photos and the room layout) to improve its products.
+
+## Start from photos
+
+Open "Start from photos of your room", choose 2 to 4 photos taken from different corners, and type in at least one size you have measured. Sizes you type are used exactly; the rest are the AI's estimates.
+
+Expect a first draft, not a scan. It recognises furniture and colours better than distances, and may put things on the wrong wall, so check it and correct it in the chat. Rooms are always rectangular, and your furniture becomes the closest kind the app has.
+
+The browser shrinks photos and removes hidden data such as location before sending them. They then go to Gemini, and on the free tier Google may keep them and have people review them. Leave out faces, documents and screens.
 
 ## Shortcuts
 

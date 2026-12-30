@@ -56,3 +56,17 @@ test('shrinking the room keeps everything inside', () => {
     assert.ok(b.x0 >= -2.05 && b.x1 <= 2.05 && b.z0 >= -1.8 && b.z1 <= 1.8, it.id);
   }
 });
+
+test('doors and windows can be replaced, but not on top of each other', () => {
+  const o = (kind, centre_along_wall) => ({ kind, wall: 'north', centre_along_wall, width: 1 });
+  const { room } = change(empty, { action: 'shape', length: 5, openings: [o('door', -1), o('window', 1)] });
+  assert.deepEqual([room.d, room.w, room.openings.map((p) => p.id)], [5, 4.5, ['door_1', 'window_1']]);
+  for (const openings of [[o('door', 0), o('window', 0.5)], [o('hatch', 0)], [{ kind: 'door', wall: 'north' }], 'none'])
+    assert.throws(() => change(empty, { action: 'shape', openings }), RoomError);
+});
+
+test('furniture put against a wall turns its back to it, and stays there when the room grows', () => {
+  const { room } = add(empty, 'bed', 0, -0.5, { wall: 'east' });
+  assert.equal(room.items[0].rot, 270);
+  for (const r of [room, reshape(room, { w: 6 })]) assert.ok(Math.abs(bounds(r.items[0]).x1 - r.w / 2) < 0.01);
+});

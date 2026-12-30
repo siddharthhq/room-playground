@@ -156,7 +156,7 @@ export function problems(room) {
   return out;
 }
 
-// Wall items snap to a wall; everything else is nudged back inside the room.
+// Wall items snap to a wall, and so does furniture when a wall is given; everything else is nudged back inside the room.
 function fit(room, it, wall) {
   if (layerOf(it) === 'wall') {
     const side = wall ?? nearestWall(room, it.x, it.z), half = Math.max(0, wallLength(room, side) / 2 - it.w / 2);
@@ -166,6 +166,11 @@ function fit(room, it, wall) {
     it.rot = WALL_ROT[side];
     it.y = Math.max(it.h / 2, Math.min(room.h - it.h / 2, it.y));
   } else {
+    if (wall && layerOf(it) === 'floor') {
+      it.rot = WALL_ROT[wall];
+      if (wall === 'north' || wall === 'south') it.z = (room.d - it.d) / 2 * (wall === 'north' ? -1 : 1);
+      else it.x = (room.w - it.d) / 2 * (wall === 'west' ? -1 : 1);
+    }
     const b = bounds(it), hw = room.w / 2, hd = room.d / 2;
     if (b.x0 < -hw) it.x += -hw - b.x0; else if (b.x1 > hw) it.x -= b.x1 - hw;
     if (b.z0 < -hd) it.z += -hd - b.z0; else if (b.z1 > hd) it.z -= b.z1 - hd;
@@ -202,6 +207,19 @@ function setFields(room, it, c) {
 const find = (room, id) => room.items.find((i) => i.id === id) ?? fail(`no item with id "${id}". Items: ${room.items.map((i) => i.id).join(', ') || 'none'}`);
 const restingOn = (room, it) => room.items.filter((o) => layerOf(o) === 'top' && supportOf(room, o)?.id === it.id);
 
+function readOpenings(list) {
+  if (!Array.isArray(list) || list.length > 12) fail('openings must list at most 12 doors and windows');
+  const count = { door: 0, window: 0 };
+  const out = list.map((o) => {
+    const kind = oneOf(o?.kind, ['door', 'window'], 'opening kind');
+    return { id: `${kind}_${++count[kind]}`, kind, wall: oneOf(o.wall, WALLS, 'opening wall'), at: num(o.centre_along_wall, 'centre_along_wall', -6, 6), w: num(o.width, 'opening width', 0.4, 12) };
+  });
+  out.forEach((a, i) => out.slice(i + 1).forEach((b) => {
+    if (a.wall === b.wall && Math.abs(a.at - b.at) < (a.w + b.w) / 2 - EPS) fail(`${a.id} and ${b.id} overlap on the ${a.wall} wall`);
+  }));
+  return out;
+}
+
 // Returns { room, id } with a new room, or throws RoomError and leaves the original untouched.
 export function change(prev, c) {
   const room = structuredClone(prev);
@@ -237,6 +255,9 @@ export function change(prev, c) {
     if (c.floor_material !== undefined) room.floor.material = oneOf(c.floor_material, FLOORS, 'floor_material');
     if (c.ceiling !== undefined) room.ceiling = hex(c.ceiling, 'ceiling');
     if (c.light !== undefined) room.light = oneOf(c.light, LIGHTS, 'light');
+  } else if (c.action === 'shape') {
+    // Allowed even when furniture ends up in the way: the caller checks problems() and sorts it out.
+    return { room: reshape(prev, { w: c.width, d: c.length, h: c.height, openings: c.openings && readOpenings(c.openings) }) };
   } else fail(`unknown action "${c.action}"`);
 
   const before = problems(prev);
@@ -258,6 +279,12 @@ export function reshape(prev, { w, d, h, openings }) {
     return { id: o.id, kind: o.kind, wall: o.wall, w: ow, at: num(o.at, 'opening position', -half, half), sill, h: Math.min(door ? 2.05 : 1.3, room.h - sill - 0.1) };
   });
   const tops = room.items.filter((i) => layerOf(i) === 'top').map((i) => [i, supportOf(prev, i)?.id]);
+  // Furniture standing against a wall stays against it.
+  for (const it of room.items) if (layerOf(it) === 'floor') {
+    const b = bounds(it), near = (gap) => gap < 0.15, dx = (room.w - prev.w) / 2, dz = (room.d - prev.d) / 2;
+    if (near(b.x0 + prev.w / 2)) it.x -= dx; else if (near(prev.w / 2 - b.x1)) it.x += dx;
+    if (near(b.z0 + prev.d / 2)) it.z -= dz; else if (near(prev.d / 2 - b.z1)) it.z += dz;
+  }
   for (const it of room.items) if (layerOf(it) !== 'top') fit(room, it, layerOf(it) === 'wall' ? nearestWall(prev, it.x, it.z) : undefined);
   for (const [it, id] of tops) {
     const was = prev.items.find((i) => i.id === id), now = room.items.find((i) => i.id === id);

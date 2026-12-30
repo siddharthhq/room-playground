@@ -58,6 +58,19 @@
   <h1>What should we change?</h1>
   <div id="log" aria-live="polite"></div>
   <div id="ideas"></div>
+  <details id="photos">
+    <summary>Start from photos of your room</summary>
+    <label>2 to 4 photos, from different corners <input id="photoFiles" type="file" accept="image/*" multiple></label>
+    <h2>Sizes you know, in metres</h2>
+    <div class="row three">
+      <label>Back wall <input id="knownW" type="number" min="1.5" max="12" step="0.01"></label>
+      <label>Side wall <input id="knownD" type="number" min="1.5" max="12" step="0.01"></label>
+      <label>Height <input id="knownH" type="number" min="2" max="5" step="0.01"></label>
+    </div>
+    <p>The back wall is the one facing you in your first photo, or the left one if it shows a corner. Even one size makes the result much closer.</p>
+    <p>Photos go to Google's Gemini. On its free tier Google may keep them and people may review them, so leave out faces, documents and screens.</p>
+    <button id="usePhotos" class="primary">Build my room</button>
+  </details>
   <details id="palette">
     <summary>Palette <span id="chips"></span></summary>
     <div class="row" id="swatches"></div>

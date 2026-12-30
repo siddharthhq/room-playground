@@ -189,6 +189,33 @@ $('usePalette').onclick = () => {
   ask(`Redesign the whole room using this palette: ${palette.join(', ')}.${extra ? ` ${extra}` : ''}`, `Redesign the room with my palette.${extra ? ` ${extra}` : ''}`);
 };
 
+// ---- photos ----
+const MAX_PHOTOS = 4, PHOTO_SIZE = 1280;
+// Redrawing makes the upload small and drops hidden data such as where the photo was taken.
+async function shrink(file) {
+  const img = await createImageBitmap(file).catch(() => { throw new Error(`This browser cannot open ${file.name}. Save it as a JPEG and try again.`); });
+  const k = Math.min(1, PHOTO_SIZE / Math.max(img.width, img.height));
+  const c = el('canvas', { width: Math.round(img.width * k), height: Math.round(img.height * k) });
+  c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+  img.close();
+  return c.toDataURL('image/jpeg', 0.85).split(',')[1];
+}
+$('usePhotos').onclick = async () => {
+  const files = [...$('photoFiles').files];
+  if (busy) return toast('Wait for the designer to finish, or press Stop.');
+  if (!files.length || files.length > MAX_PHOTOS) return toast(files.length ? `Choose up to ${MAX_PHOTOS} photos.` : 'Choose some photos first.');
+  if (['knownW', 'knownD', 'knownH'].some((id) => !$(id).reportValidity())) return;
+  const known = Object.fromEntries([['width', 'knownW'], ['length', 'knownD'], ['height', 'knownH']].filter(([, id]) => $(id).value).map(([k, id]) => [k, +$(id).value]));
+  $('usePhotos').disabled = true;
+  try {
+    const photos = await Promise.all(files.map(shrink));
+    $('photos').open = false;
+    talk.length = 0;
+    await ask('Build my room from my photos.', `Build my room from ${files.length === 1 ? 'this photo' : `these ${files.length} photos`}.`, { photos, known });
+  } catch (e) { toast(e.message); }
+  $('usePhotos').disabled = false;
+};
+
 // ---- the designer ----
 const say = (cls, text = '') => { const p = el('p', { className: cls, textContent: text }); $('log').append(p); p.scrollIntoView({ block: 'end' }); return p; };
 function showOptions(options, before) {
@@ -206,18 +233,18 @@ function showOptions(options, before) {
   wrap.scrollIntoView({ block: 'end' });
   return wrap;
 }
-async function ask(message, shown = message) {
+async function ask(message, shown = message, extra) {
   if (busy || !message.trim()) return;
   busy = new AbortController();
   const before = room;
   $('ideas').hidden = true;
   $('send').textContent = 'Stop';
   say('me', shown);
-  const wait = say('busy', 'Looking at your room…');
+  const wait = say('busy', extra ? 'Studying your photos. This can take a minute…' : 'Looking at your room…');
   let line = null, reply = '', options = null, failed = false;
   refresh();
   try {
-    const res = await fetch('/api/chat', { method: 'POST', headers: { 'content-type': 'application/json' }, signal: busy.signal, body: JSON.stringify({ room, message, selected, history: talk.slice(-16) }) });
+    const res = await fetch('/api/chat', { method: 'POST', headers: { 'content-type': 'application/json' }, signal: busy.signal, body: JSON.stringify({ room, message, selected, history: talk.slice(-16), ...extra }) });
     if (!res.ok) throw new Error(`The server refused the request (${res.status}).`);
     let buffer = '';
     for await (const chunk of res.body.pipeThrough(new TextDecoderStream())) {

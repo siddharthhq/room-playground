@@ -58,7 +58,11 @@ summary { cursor: pointer; }
 #chips { display: inline-flex; vertical-align: middle; margin-left: 6px; }
 #chips i { width: 18px; height: 18px; }
 #chips i:first-child { border-radius: 5px 0 0 5px; } #chips i:last-child { border-radius: 0 5px 5px 0; }
-#usePalette { width: 100%; margin-top: 10px; }
+#usePalette, #usePhotos { width: 100%; margin-top: 10px; }
+#photos[open] { overflow: auto; min-height: 160px; }
+#photos h2 { margin-bottom: 0; } #photos p { margin: 8px 0 0; font-size: 13px; color: var(--soft); }
+#photos summary { margin-bottom: 2px; } #photoFiles { width: 100%; margin-top: 6px; }
+#photoFiles::file-selector-button { font: inherit; color: var(--ink); background: var(--paper); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; margin-right: 8px; cursor: pointer; }
 form { display: flex; gap: 8px; align-items: end; }
 textarea { resize: none; }
 

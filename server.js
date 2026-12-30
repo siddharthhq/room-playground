@@ -9,7 +9,8 @@ const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT) || 5173;
 const HOSTS = new Set([`localhost:${PORT}`, `127.0.0.1:${PORT}`]);
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' };
-const MAX_BODY = 1_000_000;
+const MAX_BODY = 8_000_000; // four photos, shrunk by the browser, are about 2 MB
+const MAX_PHOTOS = 4;
 
 async function chat(req, res) {
   // Requiring JSON makes other websites fail the browser's CORS preflight, so they cannot use up the user's allowance.
@@ -22,6 +23,9 @@ async function chat(req, res) {
   let input;
   try { input = JSON.parse(body); } catch { return res.writeHead(400).end(); }
   if (typeof input?.message !== 'string' || !input.message.trim() || !Array.isArray(input.room?.items)) return res.writeHead(400).end();
+  const photos = input.photos ?? [];
+  if (!Array.isArray(photos) || photos.length > MAX_PHOTOS || !photos.every((p) => typeof p === 'string' && /^[A-Za-z0-9+/]+=*$/.test(p))) return res.writeHead(400).end();
+  const known = Object.fromEntries(['width', 'length', 'height'].filter((k) => Number.isFinite(input.known?.[k])).map((k) => [k, input.known[k]]));
   const history = (Array.isArray(input.history) ? input.history : [])
     .filter((m) => ['user', 'assistant'].includes(m?.role) && typeof m.content === 'string' && m.content)
     .map(({ role, content }) => ({ role, content }));
@@ -31,7 +35,7 @@ async function chat(req, res) {
   res.writeHead(200, { 'content-type': 'application/x-ndjson', 'cache-control': 'no-store' });
   const send = (event) => { if (!res.destroyed) res.write(`${JSON.stringify(event)}\n`); };
   try {
-    await runTurn({ room: input.room, message: input.message, selected: input.selected, history, signal: abort.signal, send });
+    await runTurn({ room: input.room, message: input.message, selected: input.selected, history, photos, known, signal: abort.signal, send });
   } catch (e) {
     if (!abort.signal.aborted) { console.error(e); send({ t: 'error', m: e instanceof DesignerError ? e.message : 'Something went wrong. The details are in the server log.' }); }
   }

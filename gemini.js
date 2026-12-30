@@ -11,7 +11,7 @@ const restingUntil = new Map(); // models that were just busy, slow or used up g
 // Its message is written for the person using the app.
 export class DesignerError extends Error {}
 
-async function request(body, signal) {
+async function request(body, signal, startTimeout) {
   // Read here, not at startup, so a key saved later works without a restart.
   if (!process.env.GEMINI_API_KEY) try { process.loadEnvFile(new URL('.env', import.meta.url)); } catch (e) { if (e.code !== 'ENOENT') throw e; }
   const key = process.env.GEMINI_API_KEY;
@@ -20,7 +20,7 @@ async function request(body, signal) {
   const resting = (m) => (restingUntil.get(m) ?? 0) > Date.now();
   for (const model of [...MODELS.filter((m) => !resting(m)), ...MODELS.filter(resting)]) {
     let res;
-    const slow = new AbortController(), timer = setTimeout(() => slow.abort(), START_TIMEOUT), began = Date.now();
+    const slow = new AbortController(), timer = setTimeout(() => slow.abort(), startTimeout), began = Date.now();
     try {
       res = await fetch(`${URL_BASE}/${model}:streamGenerateContent?alt=sse`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': key }, body: JSON.stringify(body), signal: signal ? AbortSignal.any([signal, slow.signal]) : slow.signal });
     } catch (e) {
@@ -42,8 +42,8 @@ async function request(body, signal) {
 }
 
 // Streams one reply and returns why it stopped. onPart gets each piece and returns true once the reply is as good as over.
-export async function generate(body, { signal, onPart }) {
-  const res = await request(body, signal);
+export async function generate(body, { signal, onPart, startTimeout = START_TIMEOUT }) {
+  const res = await request(body, signal, startTimeout);
   let buffer = '', finish = null, closing = false;
   const read = (line) => {
     if (!line.startsWith('data:')) return;
